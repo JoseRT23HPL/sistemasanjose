@@ -1,0 +1,35 @@
+<?php
+// file: /dashboard/facturacion/buscar_productos.php
+session_start();
+require_once '../../config.php';
+require_once '../../includes/db.php';
+
+if (!isset($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(['error' => 'No autorizado']);
+    exit;
+}
+
+$q = $_GET['q'] ?? '';
+$q = $conn->real_escape_string($q);
+
+$productos = $conn->query("
+    SELECT id, nombre, codigo_barras, precio_venta as precio, stock_actual as stock
+    FROM productos 
+    WHERE (nombre LIKE '%$q%' OR codigo_barras LIKE '%$q%') 
+    AND activo = 1 AND stock_actual > 0
+    LIMIT 10
+");
+
+$resultados = [];
+while ($p = $productos->fetch_assoc()) {
+    $resultados[] = [
+        'id' => $p['id'],
+        'nombre' => $p['nombre'],
+        'precio' => $p['precio'],
+        'stock' => $p['stock']
+    ];
+}
+
+header('Content-Type: application/json');
+echo json_encode($resultados);
